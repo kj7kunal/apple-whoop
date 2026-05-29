@@ -7,26 +7,32 @@ struct ContentView: View {
     @EnvironmentObject private var notifications: StudyNotificationScheduler
 
     var body: some View {
-        TabView {
-            NavigationStack {
-                TodayView()
-            }
-            .tabItem { Label("Today", systemImage: "sun.max") }
+        Group {
+            if store.isLoaded {
+                TabView {
+                    NavigationStack {
+                        TodayView()
+                    }
+                    .tabItem { Label("Today", systemImage: "sun.max") }
 
-            NavigationStack {
-                LabelEntryView()
-            }
-            .tabItem { Label("Labels", systemImage: "checklist") }
+                    NavigationStack {
+                        LabelEntryView()
+                    }
+                    .tabItem { Label("Labels", systemImage: "checklist") }
 
-            NavigationStack {
-                ExportView()
-            }
-            .tabItem { Label("Export", systemImage: "square.and.arrow.up") }
+                    NavigationStack {
+                        ExportView()
+                    }
+                    .tabItem { Label("Export", systemImage: "square.and.arrow.up") }
 
-            NavigationStack {
-                SettingsView()
+                    NavigationStack {
+                        SettingsView()
+                    }
+                    .tabItem { Label("Settings", systemImage: "gear") }
+                }
+            } else {
+                ProgressView("Loading study state")
             }
-            .tabItem { Label("Settings", systemImage: "gear") }
         }
     }
 }
@@ -170,6 +176,14 @@ struct ExportView: View {
                 Button("Export study bundle") {
                     Task { await healthKit.exportBundle(store: store) }
                 }
+                .disabled(healthKit.isExporting)
+                Label {
+                    Text("Exports contain raw HealthKit samples, notes, source/device metadata, and timezone. Share only with trusted destinations.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
                 if let url = healthKit.lastExportURL {
                     ShareLink(item: url) {
                         Label("Share export folder", systemImage: "square.and.arrow.up")
@@ -177,6 +191,9 @@ struct ExportView: View {
                     Text(url.path)
                         .font(.caption2.monospaced())
                         .foregroundStyle(.secondary)
+                    Button("Delete last export", role: .destructive) {
+                        healthKit.deleteLastExport()
+                    }
                 }
             }
         }
@@ -185,8 +202,10 @@ struct ExportView: View {
 }
 
 struct SettingsView: View {
+    @EnvironmentObject private var store: StudyStore
     @EnvironmentObject private var notifications: StudyNotificationScheduler
     @EnvironmentObject private var watchReceiver: WatchMessageReceiver
+    @State private var showingEraseConfirmation = false
 
     var body: some View {
         List {
@@ -204,8 +223,25 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            Section("Local Study Data") {
+                Button("Erase local study data", role: .destructive) {
+                    showingEraseConfirmation = true
+                }
+                Text("Removes local labels, calibration blocks, watch events, and participant ID from this device.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .navigationTitle("Settings")
+        .confirmationDialog("Erase local study data?", isPresented: $showingEraseConfirmation, titleVisibility: .visible) {
+            Button("Erase local study data", role: .destructive) {
+                store.eraseStudyData()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This cannot be undone. Export first if you need to keep the study bundle.")
+        }
         .task {
             await notifications.refreshAuthorizationStatus()
         }

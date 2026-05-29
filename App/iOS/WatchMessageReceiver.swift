@@ -25,43 +25,33 @@ final class WatchMessageReceiver: NSObject, ObservableObject {
         guard payload["kind"] as? String == "calibration_event" else { return }
         guard let idText = payload["calibration_block_id"] as? String,
               let blockID = UUID(uuidString: idText) else { return }
+        guard let store else { return }
         let timestamp = Self.parseTimestamp(payload["timestamp"] as? String) ?? Date()
         let workoutUUID = Self.parseUUID(payload["workout_uuid"] as? String)
         let event = CalibrationEvent(
             calibrationBlockID: blockID,
             eventType: payload["event_type"] as? String ?? "unknown",
             timestamp: timestamp,
-            details: payload["details"] as? String ?? "",
+            details: Self.cappedDetails(payload["details"] as? String),
             workoutUUID: workoutUUID
         )
-        if event.eventType == "started", let context = CalibrationContext(rawValue: event.details) {
-            let now = event.timestamp
-            let block = CalibrationBlock(
-                id: blockID,
-                participantID: store?.participantID ?? "participant-local",
-                context: context,
-                plannedStart: now,
-                plannedDurationMinutes: context.defaultMinutes,
-                actualStart: now,
-                actualEnd: nil,
-                status: .started,
-                workoutUUID: nil,
-                notes: "Started from watch",
-                createdAt: now,
-                updatedAt: now
-            )
-            store?.upsertBlock(block)
-        } else if ["manual_stop", "auto_stopped", "failed"].contains(event.eventType),
-                  var block = store?.calibrationBlocks.first(where: { $0.id == blockID }) {
-            block.actualEnd = event.timestamp
-            block.status = event.eventType == "auto_stopped" ? .autoStopped : (event.eventType == "failed" ? .failed : .stopped)
-            if let workoutUUID {
-                block.workoutUUID = workoutUUID
-            }
-            block.updatedAt = event.timestamp
-            store?.upsertBlock(block)
+
+        if store.calibrationEvents.contains(where: { Self.isSameWatchEvent($0, event) }) {
+            lastMessage = "Duplicate \(event.eventType) \(blockID.uuidString.prefix(8))"
+            return
         }
-        store?.appendEvent(event)
+
+        let relatedEvents = store.calibrationEvents.filter {
+            $0.calibrationBlockID == blockID
+        } + [event]
+        let existingBlock = store.calibrationBlocks.first { $0.id == blockID }
+        store.upsertBlock(Self.reconciledBlock(
+            id: blockID,
+            participantID: store.participantID,
+            existing: existingBlock,
+            events: relatedEvents
+        ))
+        store.appendEvent(event)
         lastMessage = "\(event.eventType) \(blockID.uuidString.prefix(8))"
     }
 
@@ -73,6 +63,80 @@ final class WatchMessageReceiver: NSObject, ObservableObject {
     private static func parseUUID(_ text: String?) -> UUID? {
         guard let text, !text.isEmpty else { return nil }
         return UUID(uuidString: text)
+    }
+
+    private static func cappedDetails(_ text: String?) -> String {
+        String((text ?? "").prefix(500))
+    }
+
+    private static func reconciledBlock(
+        id: UUID,
+        participantID: String,
+        existing: CalibrationBlock?,
+        events: [CalibrationEvent]
+    ) -> CalibrationBlock {
+        let sortedEvents = events.sorted { $0.timestamp < $1.timestamp }
+        let startEvent = sortedEvents.first { $0.eventType == "started" }
+        let terminalEvent = sortedEvents.last { Self.status(for: $0.eventType)?.isTerminal == true }
+        let context = existing?.context ?? context(from: sortedEvents) ?? .daytimeNormal
+        let firstEventTime = sortedEvents.first?.timestamp ?? Date()
+        let lastEventTime = sortedEvents.last?.timestamp ?? firstEventTime
+        let resolvedStatus = terminalEvent.flatMap { Self.status(for: $0.eventType)?.status }
+            ?? (startEvent == nil ? existing?.status : .started)
+            ?? .scheduled
+        let workoutUUID = existing?.workoutUUID
+            ?? terminalEvent?.workoutUUID
+            ?? sortedEvents.last(where: { $0.workoutUUID != nil })?.workoutUUID
+
+        return CalibrationBlock(
+            id: id,
+            participantID: existing?.participantID ?? participantID,
+            context: context,
+            plannedStart: existing?.plannedStart ?? startEvent?.timestamp ?? firstEventTime,
+            plannedDurationMinutes: existing?.plannedDurationMinutes ?? context.defaultMinutes,
+            actualStart: existing?.actualStart ?? startEvent?.timestamp,
+            actualEnd: terminalEvent?.timestamp ?? existing?.actualEnd,
+            status: resolvedStatus,
+            workoutUUID: workoutUUID,
+            notes: existing?.notes.isEmpty == false ? existing?.notes ?? "" : notes(for: sortedEvents),
+            createdAt: min(existing?.createdAt ?? firstEventTime, firstEventTime),
+            updatedAt: max(existing?.updatedAt ?? lastEventTime, lastEventTime)
+        )
+    }
+
+    private static func context(from events: [CalibrationEvent]) -> CalibrationContext? {
+        events.lazy.compactMap { CalibrationContext(rawValue: $0.details) }.first
+    }
+
+    private static func notes(for events: [CalibrationEvent]) -> String {
+        events.contains { $0.eventType == "started" } ? "Started from watch" : "Reconciled from watch events"
+    }
+
+    private static func status(for eventType: String) -> (status: CalibrationStatus, isTerminal: Bool)? {
+        switch eventType {
+        case "started":
+            return (.started, false)
+        case "manual_stop", "stopped":
+            return (.stopped, true)
+        case "auto_stopped":
+            return (.autoStopped, true)
+        case "failed":
+            return (.failed, true)
+        case "abandoned":
+            return (.abandoned, true)
+        case "skipped":
+            return (.skipped, true)
+        default:
+            return nil
+        }
+    }
+
+    private static func isSameWatchEvent(_ lhs: CalibrationEvent, _ rhs: CalibrationEvent) -> Bool {
+        lhs.calibrationBlockID == rhs.calibrationBlockID
+            && lhs.eventType == rhs.eventType
+            && lhs.timestamp == rhs.timestamp
+            && lhs.details == rhs.details
+            && lhs.workoutUUID == rhs.workoutUUID
     }
 }
 

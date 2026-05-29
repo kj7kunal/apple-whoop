@@ -3,10 +3,14 @@ import Foundation
 
 @MainActor
 final class StudyStore: ObservableObject {
+    @Published private(set) var isLoaded = false
     @Published private(set) var participantID: String = "participant-local"
     @Published private(set) var labels: [ReadinessLabel] = []
     @Published private(set) var calibrationBlocks: [CalibrationBlock] = []
     @Published private(set) var calibrationEvents: [CalibrationEvent] = []
+
+    private static let storeSchemaVersion = 1
+    private static let appDirectoryName = "ValidationCompanion"
 
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
@@ -17,25 +21,43 @@ final class StudyStore: ObservableObject {
     }
 
     func load() async {
-        do {
-            participantID = try readString(name: "participant_id.txt") ?? "participant-\(UUID().uuidString.prefix(8))"
-            if try readString(name: "participant_id.txt") == nil {
-                try writeString(participantID, name: "participant_id.txt")
-            }
-            labels = try readJSON([ReadinessLabel].self, name: "readiness_labels.json") ?? []
-            calibrationBlocks = try readJSON([CalibrationBlock].self, name: "calibration_blocks.json") ?? []
-            calibrationEvents = try readJSON([CalibrationEvent].self, name: "calibration_events.json") ?? []
-        } catch {
-            print("StudyStore load error: \(error)")
+        guard !isLoaded else { return }
+
+        if let storedParticipantID = readStringIfPresent(name: "participant_id.txt") {
+            participantID = storedParticipantID
+        } else if participantID == "participant-local" {
+            participantID = "participant-\(UUID().uuidString.prefix(8))"
         }
+
+        labels = Self.mergeLabels(
+            existing: readArrayIfPresent(ReadinessLabel.self, name: "readiness_labels.json"),
+            incoming: labels
+        )
+        calibrationBlocks = Self.mergeBlocks(
+            existing: readArrayIfPresent(CalibrationBlock.self, name: "calibration_blocks.json"),
+            incoming: calibrationBlocks
+        )
+        calibrationEvents = Self.mergeEvents(
+            existing: readArrayIfPresent(CalibrationEvent.self, name: "calibration_events.json"),
+            incoming: calibrationEvents
+        )
+        isLoaded = true
+        persist()
     }
 
     func saveLabel(_ label: ReadinessLabel) {
-        if let index = labels.firstIndex(where: { $0.id == label.id }) {
-            labels[index] = label
+        let sameDayIndex = labels.firstIndex {
+            $0.participantID == label.participantID && $0.date == label.date
+        }
+        if let index = labels.firstIndex(where: { $0.id == label.id }) ?? sameDayIndex {
+            var replacement = label
+            replacement.id = labels[index].id
+            replacement.createdAt = labels[index].createdAt
+            labels[index] = replacement
         } else {
             labels.append(label)
         }
+        labels = Self.mergeLabels(existing: labels, incoming: [])
         persist()
     }
 
@@ -50,6 +72,25 @@ final class StudyStore: ObservableObject {
 
     func appendEvent(_ event: CalibrationEvent) {
         calibrationEvents.append(event)
+        persist()
+    }
+
+    func eraseStudyData() {
+        do {
+            let url = try directory()
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            let nsError = error as NSError
+            if nsError.domain != NSCocoaErrorDomain || nsError.code != NSFileNoSuchFileError {
+                print("StudyStore erase error: \(error)")
+            }
+        }
+
+        participantID = "participant-\(UUID().uuidString.prefix(8))"
+        labels = []
+        calibrationBlocks = []
+        calibrationEvents = []
+        isLoaded = true
         persist()
     }
 
@@ -148,6 +189,7 @@ final class StudyStore: ObservableObject {
 
     private func persist() {
         do {
+            try writeString(participantID, name: "participant_id.txt")
             try writeJSON(labels, name: "readiness_labels.json")
             try writeJSON(calibrationBlocks, name: "calibration_blocks.json")
             try writeJSON(calibrationEvents, name: "calibration_events.json")
@@ -162,30 +204,136 @@ final class StudyStore: ObservableObject {
             in: .userDomainMask,
             appropriateFor: nil,
             create: true
-        ).appendingPathComponent("ValidationCompanion", isDirectory: true)
+        ).appendingPathComponent(Self.appDirectoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        applyPrivacyAttributes(to: url, isDirectory: true)
         return url
     }
 
-    private func readJSON<T: Decodable>(_ type: T.Type, name: String) throws -> T? {
-        let url = try directory().appendingPathComponent(name)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return try decoder.decode(type, from: Data(contentsOf: url))
+    private func readArrayIfPresent<T: Codable>(_ type: T.Type, name: String) -> [T] {
+        do {
+            let url = try directory().appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+            let data = try Data(contentsOf: url)
+            if let envelope = try? decoder.decode(PersistedArrayEnvelope<T>.self, from: data) {
+                return envelope.values
+            }
+            return try decoder.decode([T].self, from: data)
+        } catch {
+            print("StudyStore skipped \(name): \(error)")
+            return []
+        }
     }
 
-    private func writeJSON<T: Encodable>(_ value: T, name: String) throws {
+    private func writeJSON<T: Codable>(_ value: [T], name: String) throws {
         let url = try directory().appendingPathComponent(name)
-        try encoder.encode(value).write(to: url, options: .atomic)
+        try writeEnvelope(value, to: url)
+        applyPrivacyAttributes(to: url, isDirectory: false)
     }
 
-    private func readString(name: String) throws -> String? {
-        let url = try directory().appendingPathComponent(name)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+    private func writeEnvelope<T: Codable>(_ values: [T], to url: URL) throws {
+        let envelope = PersistedArrayEnvelope(
+            schemaVersion: Self.storeSchemaVersion,
+            updatedAt: Date(),
+            values: values
+        )
+        try encoder.encode(envelope).write(to: url, options: .atomic)
+    }
+
+    private func readStringIfPresent(name: String) -> String? {
+        do {
+            let url = try directory().appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        } catch {
+            print("StudyStore skipped \(name): \(error)")
+            return nil
+        }
     }
 
     private func writeString(_ value: String, name: String) throws {
         let url = try directory().appendingPathComponent(name)
         try value.write(to: url, atomically: true, encoding: .utf8)
+        applyPrivacyAttributes(to: url, isDirectory: false)
+    }
+
+    private func applyPrivacyAttributes(to url: URL, isDirectory: Bool) {
+        var protectedURL = url
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        try? protectedURL.setResourceValues(resourceValues)
+
+        #if os(iOS)
+        try? FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: url.path
+        )
+        #endif
+
+        if isDirectory {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: NSNumber(value: Int16(0o700))],
+                ofItemAtPath: url.path
+            )
+        }
+    }
+
+    private static func mergeLabels(existing: [ReadinessLabel], incoming: [ReadinessLabel]) -> [ReadinessLabel] {
+        var byDate: [String: ReadinessLabel] = [:]
+        for label in existing + incoming {
+            let key = "\(label.participantID)|\(label.date)"
+            if let current = byDate[key] {
+                byDate[key] = newestLabel(current, label)
+            } else {
+                byDate[key] = label
+            }
+        }
+        return byDate.values.sorted { $0.labelTimestamp < $1.labelTimestamp }
+    }
+
+    private static func newestLabel(_ lhs: ReadinessLabel, _ rhs: ReadinessLabel) -> ReadinessLabel {
+        if lhs.updatedAt != rhs.updatedAt {
+            return lhs.updatedAt > rhs.updatedAt ? lhs : rhs
+        }
+        return lhs.labelTimestamp > rhs.labelTimestamp ? lhs : rhs
+    }
+
+    private static func mergeBlocks(existing: [CalibrationBlock], incoming: [CalibrationBlock]) -> [CalibrationBlock] {
+        var byID: [UUID: CalibrationBlock] = [:]
+        for block in existing + incoming {
+            if let current = byID[block.id] {
+                byID[block.id] = current.updatedAt >= block.updatedAt ? current : block
+            } else {
+                byID[block.id] = block
+            }
+        }
+        return byID.values.sorted { $0.plannedStart < $1.plannedStart }
+    }
+
+    private static func mergeEvents(existing: [CalibrationEvent], incoming: [CalibrationEvent]) -> [CalibrationEvent] {
+        var events: [CalibrationEvent] = []
+        for event in (existing + incoming).sorted(by: { $0.timestamp < $1.timestamp }) {
+            if events.contains(where: { $0.isSameWatchEvent(as: event) }) {
+                continue
+            }
+            events.append(event)
+        }
+        return events
+    }
+}
+
+private struct PersistedArrayEnvelope<Value: Codable>: Codable {
+    var schemaVersion: Int
+    var updatedAt: Date
+    var values: [Value]
+}
+
+private extension CalibrationEvent {
+    func isSameWatchEvent(as other: CalibrationEvent) -> Bool {
+        calibrationBlockID == other.calibrationBlockID
+            && eventType == other.eventType
+            && timestamp == other.timestamp
+            && details == other.details
+            && workoutUUID == other.workoutUUID
     }
 }

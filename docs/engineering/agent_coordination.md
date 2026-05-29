@@ -1,6 +1,7 @@
 # Agent Coordination Board
 
-This file is the shared working board for the validation companion app work on `feature-main`.
+This file defines the shared coordination rules for validation companion app work on `feature-main`.
+GitHub Issues and PR threads are the live source of truth for current scope, decisions, blockers, review state, and handoff details.
 
 ## Branch Rules
 
@@ -14,7 +15,8 @@ This file is the shared working board for the validation companion app work on `
 
 | Issue | Agent | Branch | Area | Status | Blockers |
 | --- | --- | --- | --- | --- | --- |
-| bootstrap | Codex facilitator | `feature-main` | SDLC + app scaffold | in progress | none |
+| bootstrap | Codex facilitator | `feature-main` | SDLC + app scaffold | complete | none |
+| worker-d-guardrails | Worker D | `feature-main` | repo/CI/public-data guardrails | in review | none |
 
 ## Merge Order
 

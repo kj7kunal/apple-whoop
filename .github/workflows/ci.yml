@@ -8,7 +8,7 @@ on:
 
 jobs:
   python-tests:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,15 +17,24 @@ jobs:
       - name: Run Python tests
         run: python -m unittest discover -s tests
       - name: Run fixture validation
-        run: bash scripts/run_validation.sh tests/fixtures/apple_health_export.xml /tmp/apple-whoop-ci tests/fixtures/readiness_labels.csv
+        run: bash scripts/run_validation.sh tests/fixtures/apple_health_export.xml "$RUNNER_TEMP/apple-whoop-ci-${{ github.run_id }}-${{ github.run_attempt }}" tests/fixtures/readiness_labels.csv
 
   xcodegen-check:
-    runs-on: macos-latest
+    runs-on: macos-15
+    env:
+      XCODEGEN_VERSION: 2.45.4
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install pinned XcodeGen
+        run: |
+          git clone --depth 1 --branch "$XCODEGEN_VERSION" https://github.com/yonaskolb/XcodeGen.git "$RUNNER_TEMP/XcodeGen"
+          swift build --package-path "$RUNNER_TEMP/XcodeGen" --product xcodegen -c release
+          echo "$RUNNER_TEMP/XcodeGen/.build/release" >> "$GITHUB_PATH"
+      - name: Verify XcodeGen version
+        run: xcodegen --version | grep "$XCODEGEN_VERSION"
       - name: Generate Xcode project
         run: xcodegen generate
+      - name: Check generated Xcode project is committed
+        run: git diff --exit-code AppleWhoop.xcodeproj
       - name: Build iOS target
         run: xcodebuild -project AppleWhoop.xcodeproj -scheme ValidationCompanion -destination 'generic/platform=iOS' -derivedDataPath /tmp/apple-whoop-derived CODE_SIGNING_ALLOWED=NO build

@@ -10,7 +10,21 @@ EXPORT_XML="$1"
 OUT_DIR="$2"
 LABELS="${3:-}"
 
+if [[ -z "$OUT_DIR" || "$OUT_DIR" == "/" || "$OUT_DIR" == "$HOME" || "$OUT_DIR" == "$PWD" ]]; then
+  echo "Refusing to use unsafe validation output directory: $OUT_DIR" >&2
+  exit 1
+fi
+
+if [[ -e "$OUT_DIR" && ! -f "$OUT_DIR/.apple-whoop-validation-output" ]]; then
+  echo "Refusing to overwrite existing non-validation output directory: $OUT_DIR" >&2
+  exit 1
+fi
+
+if [[ -e "$OUT_DIR" ]]; then
+  rm -rf "$OUT_DIR"
+fi
 mkdir -p "$OUT_DIR"
+touch "$OUT_DIR/.apple-whoop-validation-output"
 
 python -m recovery_validation export-samples "$EXPORT_XML" --out "$OUT_DIR/raw_samples.csv"
 python -m recovery_validation audit "$EXPORT_XML" --out "$OUT_DIR/density"

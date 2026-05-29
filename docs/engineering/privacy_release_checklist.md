@@ -7,6 +7,11 @@
 - Notification reminders are opt-in and revocable.
 - The app still works for labels if HealthKit or notification permission is denied.
 - No health samples, labels, or notes leave device except through explicit export.
+- Local study files are excluded from device backups unless the pilot consent text explicitly allows backup.
+- Local study files use explicit iOS data protection suitable for health-adjacent research data.
+- The app has an erase-local-study-data control that deletes labels, calibration blocks, events, cached exports, and any temporary bundles.
+- Export flow shows a final confirmation that the bundle can contain raw health samples, notes, device/source metadata, timestamps, and timezone data.
+- Export flow gives the participant a cleanup path after sharing or canceling the share sheet.
 - Logs do not print health values.
 - No analytics SDKs or ad SDKs are included.
 

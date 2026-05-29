@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,6 +95,78 @@ class CompanionScaffoldTests(unittest.TestCase):
         watch = (ROOT / "App" / "watchOS" / "ValidationCompanionWatch.entitlements").read_text(encoding="utf-8")
         self.assertIn("com.apple.developer.healthkit", ios)
         self.assertIn("com.apple.developer.healthkit", watch)
+
+    def test_exporter_guards_double_submit_and_uses_unique_directories(self) -> None:
+        source = (ROOT / "App" / "iOS" / "HealthKitStudyExporter.swift").read_text(encoding="utf-8")
+        self.assertIn("isExporting", source)
+        self.assertIn("Export already in progress.", source)
+        self.assertIn("nanosecondTimestamp", source)
+        self.assertIn("UUID().uuidString.lowercased()", source)
+
+    def test_exporter_uses_stable_local_timestamps_and_latest_labels(self) -> None:
+        source = (ROOT / "App" / "iOS" / "HealthKitStudyExporter.swift").read_text(encoding="utf-8")
+        self.assertIn("studyLocalISOString", source)
+        self.assertNotIn("sample.startDate.description", source)
+        self.assertIn("latestLabelByDate", source)
+        self.assertIn("labelTimestamp < rhs.labelTimestamp", source)
+
+    def test_permissions_export_contains_audit_fields(self) -> None:
+        source = (ROOT / "App" / "iOS" / "HealthKitStudyExporter.swift").read_text(encoding="utf-8")
+        for term in [
+            "read_type_authorizations",
+            "share_type_authorizations",
+            "authorization_status",
+            "export_scope_start",
+            "export_scope_end",
+            "notification_authorization_status",
+            "authorizationStatus(for:",
+        ]:
+            self.assertIn(term, source)
+
+    def test_scheduler_uses_supplied_start_date_and_skips_past_prompts(self) -> None:
+        source = (ROOT / "App" / "iOS" / "StudyNotificationScheduler.swift").read_text(encoding="utf-8")
+        self.assertIn("startOfDay(for: startDate)", source)
+        self.assertIn("to: studyStart", source)
+        self.assertIn("triggerDate > now", source)
+
+    def test_public_repo_has_no_committed_non_fixture_health_exports(self) -> None:
+        tracked = subprocess.run(
+            ["git", "ls-files"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.splitlines()
+
+        offenders: list[str] = []
+        bundle_tokens = ("apple_health", "health-export", "study-bundle", "study_bundle", "validation-bundle")
+        generated_csv_names = {
+            "raw_samples.csv",
+            "workouts.csv",
+            "calibration_blocks.csv",
+            "calibration_segments.csv",
+            "motion_windows.csv",
+            "feature_windows.csv",
+            "readiness_labels.csv",
+        }
+
+        for rel_path in tracked:
+            if rel_path.startswith("tests/fixtures/"):
+                continue
+            path = Path(rel_path)
+            lower = rel_path.lower()
+            if path.name == "export.xml":
+                offenders.append(rel_path)
+            elif any(part == "apple_health_export" for part in path.parts):
+                offenders.append(rel_path)
+            elif path.name in generated_csv_names:
+                offenders.append(rel_path)
+            elif lower.endswith(".zip") and any(token in lower for token in bundle_tokens):
+                offenders.append(rel_path)
+            elif any(token in lower for token in ("study-bundle-", "study_bundle_")):
+                offenders.append(rel_path)
+
+        self.assertEqual(offenders, [], "Do not commit raw health exports or study bundles outside tests/fixtures.")
 
 
 def _swift_string_array(source: str, marker: str) -> list[str]:

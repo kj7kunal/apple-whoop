@@ -1,11 +1,13 @@
 import Combine
 import Foundation
 import HealthKit
+import UserNotifications
 
 @MainActor
 final class HealthKitStudyExporter: ObservableObject {
     @Published private(set) var lastExportURL: URL?
     @Published private(set) var statusMessage = "Not exported"
+    @Published private(set) var isExporting = false
 
     private let healthStore = HKHealthStore()
 
@@ -28,11 +30,20 @@ final class HealthKitStudyExporter: ObservableObject {
     }
 
     func exportBundle(store: StudyStore) async {
+        guard !isExporting else {
+            statusMessage = "Export already in progress."
+            return
+        }
+
+        isExporting = true
+        defer { isExporting = false }
+
         do {
-            let output = try makeOutputDirectory()
-            let start = Calendar.current.date(byAdding: .day, value: -21, to: Date()) ?? Date().addingTimeInterval(-21 * 86400)
-            let end = Date()
-            let ingestionRunID = "\(store.participantID)-\(Int(Date().timeIntervalSince1970))"
+            let generatedAt = Date()
+            let output = try makeOutputDirectory(generatedAt: generatedAt)
+            let start = Calendar.current.date(byAdding: .day, value: -21, to: generatedAt) ?? generatedAt.addingTimeInterval(-21 * 86400)
+            let end = generatedAt
+            let ingestionRunID = "\(store.participantID)-\(Self.nanosecondTimestamp(generatedAt))-\(UUID().uuidString)"
             let workoutSamples = try await queryWorkouts(start: start, end: end)
             let rawSamples = try await exportRawSamples(
                 start: start,
@@ -59,12 +70,13 @@ final class HealthKitStudyExporter: ObservableObject {
             try "".write(to: output.appendingPathComponent("motion_windows.csv"), atomically: true, encoding: .utf8)
             try featureWindows.write(to: output.appendingPathComponent("feature_windows.csv"), atomically: true, encoding: .utf8)
             try store.exportReadinessLabelsCSV().write(to: output.appendingPathComponent("readiness_labels.csv"), atomically: true, encoding: .utf8)
-            try permissionsJSON().write(to: output.appendingPathComponent("permissions.json"), atomically: true, encoding: .utf8)
+            try await permissionsJSON(generatedAt: generatedAt, exportStart: start, exportEnd: end)
+                .write(to: output.appendingPathComponent("permissions.json"), atomically: true, encoding: .utf8)
 
             let manifest = StudyManifest(
                 schemaVersion: "study_bundle_v1",
                 appBuild: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "local",
-                generatedAt: Date(),
+                generatedAt: generatedAt,
                 participantID: store.participantID,
                 timezoneID: TimeZone.current.identifier,
                 files: [
@@ -80,6 +92,20 @@ final class HealthKitStudyExporter: ObservableObject {
             statusMessage = "Exported \(output.lastPathComponent)"
         } catch {
             statusMessage = "Export failed: \(error.localizedDescription)"
+        }
+    }
+
+    func deleteLastExport() {
+        guard let lastExportURL else {
+            statusMessage = "No export to delete."
+            return
+        }
+        do {
+            try FileManager.default.removeItem(at: lastExportURL)
+            self.lastExportURL = nil
+            statusMessage = "Deleted last export bundle."
+        } catch {
+            statusMessage = "Export cleanup failed: \(error.localizedDescription)"
         }
     }
 
@@ -198,8 +224,8 @@ final class HealthKitStudyExporter: ObservableObject {
             valueAndUnit.unit,
             sample.startDate.studyISOString,
             sample.endDate.studyISOString,
-            sample.startDate.description,
-            sample.endDate.description,
+            sample.startDate.studyLocalISOString,
+            sample.endDate.studyLocalISOString,
             TimeZone.current.identifier,
             String(TimeZone.current.secondsFromGMT(for: sample.startDate) / 60),
             "",
@@ -217,23 +243,73 @@ final class HealthKitStudyExporter: ObservableObject {
         ])
     }
 
-    private func permissionsJSON() -> String {
-        """
-        {
-          "schema_version": "permissions_v1",
-          "generated_at": "\(Date().studyISOString)",
-          "healthkit_available": \(isHealthDataAvailable),
-          "notification_requested": true
-        }
-        """
+    private func permissionsJSON(generatedAt: Date, exportStart: Date, exportEnd: Date) async throws -> String {
+        let notificationSettings = await UNUserNotificationCenter.current().notificationSettings()
+        let snapshot = PermissionsAuditSnapshot(
+            schemaVersion: "permissions_v1",
+            generatedAt: generatedAt,
+            exportScopeStart: exportStart,
+            exportScopeEnd: exportEnd,
+            timezoneID: TimeZone.current.identifier,
+            healthKitAvailable: isHealthDataAvailable,
+            readTypeAuthorizations: authorizationRows(for: readTypes),
+            shareTypeAuthorizations: authorizationRows(for: Set(shareTypes.map { $0 as HKObjectType })),
+            notificationRequested: true,
+            notificationAuthorizationStatus: Self.notificationStatusString(notificationSettings.authorizationStatus)
+        )
+        let data = try JSONEncoder.studyEncoder.encode(snapshot)
+        return String(data: data, encoding: .utf8) ?? "{}"
     }
 
-    private func makeOutputDirectory() throws -> URL {
+    private func makeOutputDirectory(generatedAt: Date) throws -> URL {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("apple-whoop-study-exports", isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        let dir = base.appendingPathComponent("study-bundle-\(Int(Date().timeIntervalSince1970))", isDirectory: true)
+        let dir = base.appendingPathComponent("study-bundle-\(Self.nanosecondTimestamp(generatedAt))-\(UUID().uuidString.lowercased())", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
+    }
+
+    private func authorizationRows(for types: Set<HKObjectType>) -> [HealthKitAuthorizationAudit] {
+        types.sorted { $0.identifier < $1.identifier }.map { type in
+            HealthKitAuthorizationAudit(
+                identifier: type.identifier,
+                authorizationStatus: Self.healthKitStatusString(healthStore.authorizationStatus(for: type))
+            )
+        }
+    }
+
+    private static func nanosecondTimestamp(_ date: Date) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1_000_000_000).rounded())
+    }
+
+    private static func healthKitStatusString(_ status: HKAuthorizationStatus) -> String {
+        switch status {
+        case .notDetermined:
+            return "not_determined"
+        case .sharingDenied:
+            return "sharing_denied"
+        case .sharingAuthorized:
+            return "sharing_authorized"
+        @unknown default:
+            return "unknown"
+        }
+    }
+
+    private static func notificationStatusString(_ status: UNAuthorizationStatus) -> String {
+        switch status {
+        case .notDetermined:
+            return "not_determined"
+        case .denied:
+            return "denied"
+        case .authorized:
+            return "authorized"
+        case .provisional:
+            return "provisional"
+        case .ephemeral:
+            return "ephemeral"
+        @unknown default:
+            return "unknown"
+        }
     }
 
     private static let rawSampleHeader = StudyCSV.row([
@@ -368,6 +444,42 @@ final class HealthKitStudyExporter: ObservableObject {
     }
 }
 
+private struct PermissionsAuditSnapshot: Encodable {
+    var schemaVersion: String
+    var generatedAt: Date
+    var exportScopeStart: Date
+    var exportScopeEnd: Date
+    var timezoneID: String
+    var healthKitAvailable: Bool
+    var readTypeAuthorizations: [HealthKitAuthorizationAudit]
+    var shareTypeAuthorizations: [HealthKitAuthorizationAudit]
+    var notificationRequested: Bool
+    var notificationAuthorizationStatus: String
+
+    enum CodingKeys: String, CodingKey {
+        case schemaVersion = "schema_version"
+        case generatedAt = "generated_at"
+        case exportScopeStart = "export_scope_start"
+        case exportScopeEnd = "export_scope_end"
+        case timezoneID = "timezone_id"
+        case healthKitAvailable = "healthkit_available"
+        case readTypeAuthorizations = "read_type_authorizations"
+        case shareTypeAuthorizations = "share_type_authorizations"
+        case notificationRequested = "notification_requested"
+        case notificationAuthorizationStatus = "notification_authorization_status"
+    }
+}
+
+private struct HealthKitAuthorizationAudit: Encodable {
+    var identifier: String
+    var authorizationStatus: String
+
+    enum CodingKeys: String, CodingKey {
+        case identifier
+        case authorizationStatus = "authorization_status"
+    }
+}
+
 private enum FeatureWindowBuilder {
     static func makeRows(
         start: Date,
@@ -392,6 +504,7 @@ private enum FeatureWindowBuilder {
         var sdnnIndex = 0
         let sortedHR = hrSamples.sorted { $0.startDate < $1.startDate }
         let sortedSDNN = sdnnSamples.sorted { $0.startDate < $1.startDate }
+        let latestLabelByDate = latestLabelByDate(labels)
         while current < end {
             let windowEnd = Calendar.current.date(byAdding: .minute, value: windowMinutes, to: current) ?? current.addingTimeInterval(TimeInterval(windowMinutes * 60))
             while hrIndex < sortedHR.count && sortedHR[hrIndex].startDate < windowEnd {
@@ -402,7 +515,8 @@ private enum FeatureWindowBuilder {
                 lastSDNN = sortedSDNN[sdnnIndex]
                 sdnnIndex += 1
             }
-            let label = labelForWindow(current, labels: labels)
+            let localDay = localDate(current)
+            let label = latestLabelByDate[localDay]
             let featuresAsOf = windowEnd
             rows.append(StudyCSV.row([
                 current.studyISOString,
@@ -423,7 +537,7 @@ private enum FeatureWindowBuilder {
                 String(sleepMinutes(sleepSamples, start: current.addingTimeInterval(-86400), end: current)),
                 quality(lastHR: lastHR, lastSDNN: lastSDNN, current: current),
                 windowEnd.studyISOString,
-                localDate(current),
+                localDay,
                 featuresAsOf.studyISOString,
                 participantID,
                 overlaps(blocks, start: current, end: windowEnd) ? "0" : "1",
@@ -518,9 +632,22 @@ private enum FeatureWindowBuilder {
         return "good"
     }
 
-    private static func labelForWindow(_ date: Date, labels: [ReadinessLabel]) -> ReadinessLabel? {
-        let day = localDate(date)
-        return labels.first { $0.date == day }
+    private static func latestLabelByDate(_ labels: [ReadinessLabel]) -> [String: ReadinessLabel] {
+        var latest: [String: ReadinessLabel] = [:]
+        for label in labels.sorted(by: labelSort) {
+            latest[label.date] = label
+        }
+        return latest
+    }
+
+    private static func labelSort(_ lhs: ReadinessLabel, _ rhs: ReadinessLabel) -> Bool {
+        if lhs.labelTimestamp != rhs.labelTimestamp {
+            return lhs.labelTimestamp < rhs.labelTimestamp
+        }
+        if lhs.updatedAt != rhs.updatedAt {
+            return lhs.updatedAt < rhs.updatedAt
+        }
+        return lhs.id.uuidString < rhs.id.uuidString
     }
 
     private static func localDate(_ date: Date) -> String {
@@ -549,5 +676,16 @@ private extension HKQuantityType {
         default:
             return .count()
         }
+    }
+}
+
+private extension Date {
+    var studyLocalISOString: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
+        return formatter.string(from: self)
     }
 }

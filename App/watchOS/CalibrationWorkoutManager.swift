@@ -5,6 +5,8 @@ import WatchKit
 @MainActor
 final class CalibrationWorkoutManager: NSObject, ObservableObject {
     @Published private(set) var isActive = false
+    @Published private(set) var isStarting = false
+    @Published private(set) var isStopping = false
     @Published private(set) var activeContext: CalibrationContext?
     @Published private(set) var latestHeartRate: Double?
     @Published private(set) var elapsedText = "00:00"
@@ -17,49 +19,76 @@ final class CalibrationWorkoutManager: NSObject, ObservableObject {
     private var startedAt: Date?
     private var timer: Timer?
 
+    var canStart: Bool {
+        !isActive && !isStarting && !isStopping
+    }
+
     func start(context: CalibrationContext) {
-        guard !isActive else { return }
+        guard canStart else { return }
+        isStarting = true
+        latestHeartRate = nil
+        elapsedText = "00:00"
+
         Task {
             do {
                 try await requestAuthorizationIfNeeded()
-                try startWorkout(context: context)
+                try await startWorkout(context: context)
             } catch {
-                reporter.send(eventType: "failed", blockID: activeBlockID, details: error.localizedDescription)
+                failStart(details: error.localizedDescription)
             }
         }
     }
 
     func stop(reason: String) {
+        stop(reason: reason, details: nil)
+    }
+
+    private func stop(reason: String, details: String?) {
+        guard isActive || isStarting || session != nil || builder != nil || activeBlockID != nil else { return }
+        guard !isStopping else { return }
+
+        isStopping = true
         let stoppedAt = Date()
         let blockID = activeBlockID
-        let contextValue = activeContext?.rawValue ?? ""
+        let eventDetails = details ?? activeContext?.rawValue ?? ""
         let workoutSession = session
         let workoutBuilder = builder
         let reporter = reporter
 
-        timer?.invalidate()
-        timer = nil
+        clearCurrentWorkoutState()
         workoutSession?.end()
 
         if let workoutBuilder {
             workoutBuilder.endCollection(withEnd: stoppedAt) { _, collectionError in
                 if let collectionError {
                     reporter.send(eventType: "failed", blockID: blockID, details: collectionError.localizedDescription, timestamp: stoppedAt)
+                    Task { @MainActor in
+                        self.isStopping = false
+                    }
                     return
                 }
                 workoutBuilder.finishWorkout { workout, finishError in
                     if let finishError {
                         reporter.send(eventType: "failed", blockID: blockID, details: finishError.localizedDescription, workoutUUID: workout?.uuid, timestamp: stoppedAt)
                     } else {
-                        reporter.send(eventType: reason, blockID: blockID, details: contextValue, workoutUUID: workout?.uuid, timestamp: stoppedAt)
+                        reporter.send(eventType: reason, blockID: blockID, details: eventDetails, workoutUUID: workout?.uuid, timestamp: stoppedAt)
+                    }
+                    Task { @MainActor in
+                        self.isStopping = false
                     }
                 }
             }
         } else {
-            reporter.send(eventType: reason, blockID: blockID, details: contextValue, timestamp: stoppedAt)
+            reporter.send(eventType: reason, blockID: blockID, details: eventDetails, timestamp: stoppedAt)
+            isStopping = false
         }
+    }
 
+    private func clearCurrentWorkoutState() {
+        timer?.invalidate()
+        timer = nil
         isActive = false
+        isStarting = false
         activeContext = nil
         latestHeartRate = nil
         elapsedText = "00:00"
@@ -67,6 +96,18 @@ final class CalibrationWorkoutManager: NSObject, ObservableObject {
         builder = nil
         activeBlockID = nil
         startedAt = nil
+    }
+
+    private func failStart(details: String) {
+        guard !isStopping else { return }
+
+        let failedAt = Date()
+        let blockID = activeBlockID
+        let workoutSession = session
+
+        clearCurrentWorkoutState()
+        workoutSession?.end()
+        reporter.send(eventType: "failed", blockID: blockID, details: details, timestamp: failedAt)
     }
 
     private func requestAuthorizationIfNeeded() async throws {
@@ -78,11 +119,10 @@ final class CalibrationWorkoutManager: NSObject, ObservableObject {
         )
     }
 
-    private func startWorkout(context: CalibrationContext) throws {
+    private func startWorkout(context: CalibrationContext) async throws {
         let blockID = UUID()
         activeBlockID = blockID
         activeContext = context
-        startedAt = Date()
 
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .other
@@ -102,15 +142,37 @@ final class CalibrationWorkoutManager: NSObject, ObservableObject {
             "calibration_context": context.rawValue,
             "study_app": "apple-whoop-validation-companion"
         ]
-        builder.addMetadata(metadata) { _, _ in }
+        try await builder.addMetadata(metadata)
 
         let now = Date()
+        startedAt = now
         session.startActivity(with: now)
-        builder.beginCollection(withStart: now) { _, _ in }
+        do {
+            try await beginCollection(for: builder, start: now)
+        } catch {
+            guard self.session === session else { return }
+            throw error
+        }
 
+        guard self.session === session, self.builder === builder, self.activeBlockID == blockID, !isStopping else { return }
+        isStarting = false
         isActive = true
         reporter.send(eventType: "started", blockID: blockID, details: context.rawValue)
         startTimer(durationMinutes: context.defaultMinutes)
+    }
+
+    private func beginCollection(for builder: HKLiveWorkoutBuilder, start: Date) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            builder.beginCollection(withStart: start) { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume(returning: ())
+                } else {
+                    continuation.resume(throwing: CalibrationWorkoutError.collectionDidNotStart)
+                }
+            }
+        }
     }
 
     private func startTimer(durationMinutes: Int) {
@@ -140,7 +202,8 @@ extension CalibrationWorkoutManager: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         Task { @MainActor in
-            self.stop(reason: "failed")
+            guard self.session === workoutSession else { return }
+            self.stop(reason: "failed", details: error.localizedDescription)
         }
     }
 }
@@ -155,7 +218,16 @@ extension CalibrationWorkoutManager: HKLiveWorkoutBuilderDelegate {
             .mostRecentQuantity()?
             .doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
         Task { @MainActor in
+            guard self.builder === workoutBuilder, self.isActive else { return }
             self.latestHeartRate = value
         }
+    }
+}
+
+private enum CalibrationWorkoutError: LocalizedError {
+    case collectionDidNotStart
+
+    var errorDescription: String? {
+        "Workout collection did not start."
     }
 }

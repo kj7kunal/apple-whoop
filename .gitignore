@@ -6,3 +6,37 @@ artifacts/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+
+# Local Apple Health exports and study bundles.
+# Tracked fixtures under tests/fixtures remain allowed.
+export.xml
+**/export.xml
+apple_health_export/
+**/apple_health_export/
+apple_health_export*.zip
+**/apple_health_export*.zip
+health-export-*.zip
+**/health-export-*.zip
+export-*.zip
+**/export-*.zip
+study-bundle-*
+**/study-bundle-*
+study_bundle_*
+**/study_bundle_*
+raw_samples.csv
+**/raw_samples.csv
+workouts.csv
+**/workouts.csv
+calibration_blocks.csv
+**/calibration_blocks.csv
+calibration_segments.csv
+**/calibration_segments.csv
+motion_windows.csv
+**/motion_windows.csv
+feature_windows.csv
+**/feature_windows.csv
+readiness_labels.csv
+**/readiness_labels.csv
+
+!tests/fixtures/
+!tests/fixtures/**

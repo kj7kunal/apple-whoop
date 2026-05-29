@@ -58,7 +58,7 @@ def daily_features_from_windows(features_csv: str | Path) -> list[dict[str, obje
         for row in reader:
             if _is_after_label_timestamp(row):
                 continue
-            day = datetime.fromisoformat(row["window_start"]).date().isoformat()
+            day = _window_local_date(row)
             bucket = buckets[day]
             _append_float(bucket["hr"], row.get("hr_last"))
             _append_float(bucket["sdnn"], row.get("sdnn_last"))
@@ -325,6 +325,17 @@ def _is_after_label_timestamp(row: dict[str, str]) -> bool:
     if not features_as_of or not label_timestamp:
         return False
     try:
-        return datetime.fromisoformat(features_as_of) > datetime.fromisoformat(label_timestamp)
-    except ValueError:
+        return _parse_iso_datetime(features_as_of) > _parse_iso_datetime(label_timestamp)
+    except (TypeError, ValueError):
         return False
+
+
+def _window_local_date(row: dict[str, str]) -> str:
+    local_date = (row.get("local_date") or "").strip()
+    if local_date:
+        return local_date
+    return _parse_iso_datetime(row["window_start"]).date().isoformat()
+
+
+def _parse_iso_datetime(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))

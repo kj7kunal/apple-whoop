@@ -24,6 +24,18 @@ struct WatchContentView: View {
                             Label("Stop", systemImage: "stop.fill")
                         }
                     }
+                } else if workoutManager.isStarting {
+                    Section("Starting") {
+                        ProgressView()
+                        Text("Starting workout")
+                            .foregroundStyle(.secondary)
+                    }
+                } else if workoutManager.isStopping {
+                    Section("Stopping") {
+                        ProgressView()
+                        Text("Saving workout")
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Section("Start Calibration") {
                         ForEach(CalibrationContext.allCases.filter { $0 != .actualWorkout }) { context in
@@ -37,6 +49,7 @@ struct WatchContentView: View {
                                         .foregroundStyle(.secondary)
                                 }
                             }
+                            .disabled(!workoutManager.canStart)
                         }
                     }
                 }
