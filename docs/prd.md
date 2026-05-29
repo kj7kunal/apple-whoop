@@ -75,6 +75,22 @@ Proceed to app PoC only if:
 - Confidence/abstention reliably identifies poor-quality days.
 - The model survives production-like sparse inputs after removing calibration-only motion features.
 
+## Competitor Kill Switch
+
+Bevel, Athlytic, Gentler Streak, Training Today, WHOOP, and Apple already cover large parts of the obvious Apple Watch recovery/readiness market. Do not build a consumer app if the validated product is merely another 0-100 readiness score with HRV/RHR/sleep explanations.
+
+Stop, narrow, or pivot if:
+
+- The personalized model fails to beat the best simple baseline by 20-30% on chronological splits.
+- Low-recovery recall is poor, especially false `Push` recommendations on bad days.
+- Confidence does not correlate with error, or abstention does not improve reliability.
+- Performance collapses under production-like sparse Apple Watch inputs.
+- SDNN is too sparse/noisy and adds little beyond sleep, RHR, activity, and subjective labels.
+- Users say the app mostly tells them what sleep duration already told them.
+- Bevel, Athlytic, or Apple ship credible confidence-aware abstention before this project has accuracy proof.
+
+The project is only worth continuing if it can become validated, confidence-aware readiness: a system that proves it beats simple baselines, handles sparse signals explicitly, and knows when not to answer.
+
 ## Future App Scope After Validation
 
 If the gates pass, build a thin watch/iPhone PoC:

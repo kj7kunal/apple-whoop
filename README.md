@@ -39,6 +39,22 @@ Do not build the app PoC until the validation reports show:
 - Confidence/abstention identifies low-quality days.
 - Performance survives production-like sparse inputs.
 
+## Competitor Kill Switch
+
+Bevel, Athlytic, Gentler Streak, Training Today, WHOOP, and Apple already cover large parts of the obvious recovery/readiness surface. This project should stop or pivot if it becomes another Apple Watch readiness score with HRV/RHR/sleep drivers.
+
+Kill or narrow the project if any of these are true:
+
+- The personalized model fails to beat the best simple baseline by 20-30% on chronological splits.
+- Low-recovery recall is poor, especially false `Push` recommendations on bad days.
+- Confidence does not correlate with error, or abstention does not improve reliability.
+- Performance collapses under production-like sparse Apple Watch inputs.
+- SDNN is too sparse/noisy and adds little beyond sleep, RHR, activity, and subjective labels.
+- Users say the app mostly tells them what sleep duration already told them.
+- Bevel, Athlytic, or Apple ship credible confidence-aware abstention before this project has accuracy proof.
+
+The only defensible wedge is validated, confidence-aware readiness: a system that proves it beats simple baselines and knows when not to answer.
+
 ## Product Direction
 
 If validation passes, the app should start as daily recovery/readiness plus daytime strain/load guidance for Apple Watch owners. It should not claim continuous HRV, raw PPG access, AFib analysis, medical diagnosis, or WHOOP-equivalent accuracy.
