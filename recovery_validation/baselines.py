@@ -56,6 +56,8 @@ def daily_features_from_windows(features_csv: str | Path) -> list[dict[str, obje
     with Path(features_csv).open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         for row in reader:
+            if _is_after_label_timestamp(row):
+                continue
             day = datetime.fromisoformat(row["window_start"]).date().isoformat()
             bucket = buckets[day]
             _append_float(bucket["hr"], row.get("hr_last"))
@@ -315,3 +317,14 @@ def _quantile(values: list[float], q: float) -> float:
         return ordered[lower]
     weight = idx - lower
     return ordered[lower] * (1 - weight) + ordered[upper] * weight
+
+
+def _is_after_label_timestamp(row: dict[str, str]) -> bool:
+    features_as_of = row.get("features_as_of")
+    label_timestamp = row.get("label_timestamp")
+    if not features_as_of or not label_timestamp:
+        return False
+    try:
+        return datetime.fromisoformat(features_as_of) > datetime.fromisoformat(label_timestamp)
+    except ValueError:
+        return False

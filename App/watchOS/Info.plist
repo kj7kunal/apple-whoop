@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0.dtd" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Validation</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Read live heart-rate samples during user-started calibration workouts.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Save user-started calibration workouts for the validation study.</string>
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>com.kj7kunal.applewhoop.validationcompanion</string>
+	<key>WKApplication</key>
+	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
+</dict>
+</plist>

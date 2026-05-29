@@ -1,0 +1,37 @@
+name: AppleWhoop
+options:
+  bundleIdPrefix: com.kj7kunal.applewhoop
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+settings:
+  MARKETING_VERSION: "0.1.0"
+  CURRENT_PROJECT_VERSION: "1"
+targets:
+  ValidationCompanion:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - App/Shared
+      - App/iOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.kj7kunal.applewhoop.validationcompanion
+      INFOPLIST_FILE: App/iOS/Info.plist
+      CODE_SIGN_ENTITLEMENTS: App/iOS/ValidationCompanion.entitlements
+      TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: ValidationCompanionWatch
+        embed: true
+
+  ValidationCompanionWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - App/Shared
+      - App/watchOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.kj7kunal.applewhoop.validationcompanion.watch
+      INFOPLIST_FILE: App/watchOS/Info.plist
+      CODE_SIGN_ENTITLEMENTS: App/watchOS/ValidationCompanionWatch.entitlements

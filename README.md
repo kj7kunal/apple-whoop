@@ -11,6 +11,7 @@ This repository implements the validation-first plan for an Apple Watch recovery
 - Data contracts for analysis and future app work: `docs/data_dictionary.md`
 - Claim boundaries for App Store, users, and research: `docs/do_not_claim.md`
 - Apple Health export parser and analysis CLI: `recovery_validation/`
+- Minimal iPhone/watchOS validation companion scaffold: `App/`
 
 ## Quick Start
 
@@ -29,6 +30,17 @@ bash scripts/run_validation.sh path/to/apple_health_export/export.xml artifacts/
 ```
 
 The tooling uses the Python standard library so the data-density audit can run before adding heavier modeling dependencies. The baseline experiment is deliberately simple; it is there to prevent a fancy model from hiding a weak signal.
+
+## Companion App Scaffold
+
+The `feature-main` branch contains a minimal XcodeGen-backed app scaffold for the 14-day collection study:
+
+```bash
+xcodegen generate
+xcodebuild -project AppleWhoop.xcodeproj -scheme ValidationCompanion -destination 'generic/platform=iOS' -derivedDataPath /private/tmp/apple-whoop-derived CODE_SIGNING_ALLOWED=NO build
+```
+
+The watch app uses user-started calibration workouts only. It does not silently start workouts.
 
 ## Go/No-Go Gate
 

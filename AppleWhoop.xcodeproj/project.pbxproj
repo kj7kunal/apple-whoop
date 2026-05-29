@@ -1,0 +1,456 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1212B89AF0712A575CA7D0B9 /* ValidationCompanionWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E5579DA64B77F93BC98DB6 /* ValidationCompanionWatchApp.swift */; };
+		22F378BD50A4314800602C63 /* StudyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A555BEAC54263FC38B2F8664 /* StudyModels.swift */; };
+		2A5B89F5F38A1AC110AA317E /* StudyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A555BEAC54263FC38B2F8664 /* StudyModels.swift */; };
+		4013CB2B570D7A4A1435711A /* WatchEventReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BEE0F4AB299FAE51A7CB755 /* WatchEventReporter.swift */; };
+		466E7899422406067EACC2C6 /* StudyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCDED8DFFB46A741369B41D7 /* StudyStore.swift */; };
+		67507BD425E115F0654DF8B0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2303C19A0E2DC2E46D79874 /* ContentView.swift */; };
+		74FBDE3CCFC103DFB995927A /* CalibrationWorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B88AA6E28401B51AE91B54 /* CalibrationWorkoutManager.swift */; };
+		90667006E9D36D7C84FF0B2F /* HealthKitStudyExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465F5975707A09D5720F0300 /* HealthKitStudyExporter.swift */; };
+		A8820376C1237F3805DEFB1D /* ValidationCompanionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE54105DB9CF059C8895214D /* ValidationCompanionApp.swift */; };
+		B2F49248B012CE3C0D61C3C1 /* StudyNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1009C05F82AA320C3726FA43 /* StudyNotificationScheduler.swift */; };
+		B2F6B649C676AC09E1CE09C4 /* WatchMessageReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0AD2752FE640F0EDF72E39F /* WatchMessageReceiver.swift */; };
+		ED1332E13BF0ED1704A823B8 /* WatchContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B17EC3A9E31A80B9E695EA /* WatchContentView.swift */; };
+		FC36986A1151821959131265 /* ValidationCompanionWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 782A62FF54C8364E6A409AAA /* ValidationCompanionWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7B8A269039F6F8889F46B8CA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1EFA49147DE86460DF67BB9A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E9E21904584D54400D13FCAD;
+			remoteInfo = ValidationCompanionWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		6C13387485097F1C4C8298EC /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				FC36986A1151821959131265 /* ValidationCompanionWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		06F7F4F3FCF4CD01BB31590B /* ValidationCompanion.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ValidationCompanion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1009C05F82AA320C3726FA43 /* StudyNotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyNotificationScheduler.swift; sourceTree = "<group>"; };
+		18606F2EEDC6BC938BE9184D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		19E5579DA64B77F93BC98DB6 /* ValidationCompanionWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValidationCompanionWatchApp.swift; sourceTree = "<group>"; };
+		1C0747FFC5994074FD586A23 /* ValidationCompanion.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ValidationCompanion.entitlements; sourceTree = "<group>"; };
+		25A8BA869639295F82CA6A38 /* ValidationCompanionWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ValidationCompanionWatch.entitlements; sourceTree = "<group>"; };
+		32B17EC3A9E31A80B9E695EA /* WatchContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchContentView.swift; sourceTree = "<group>"; };
+		465F5975707A09D5720F0300 /* HealthKitStudyExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitStudyExporter.swift; sourceTree = "<group>"; };
+		5BEE0F4AB299FAE51A7CB755 /* WatchEventReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEventReporter.swift; sourceTree = "<group>"; };
+		782A62FF54C8364E6A409AAA /* ValidationCompanionWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ValidationCompanionWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A555BEAC54263FC38B2F8664 /* StudyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyModels.swift; sourceTree = "<group>"; };
+		C0AD2752FE640F0EDF72E39F /* WatchMessageReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMessageReceiver.swift; sourceTree = "<group>"; };
+		C8B88AA6E28401B51AE91B54 /* CalibrationWorkoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationWorkoutManager.swift; sourceTree = "<group>"; };
+		D423E7AE79910DC7D7B1047B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DCDED8DFFB46A741369B41D7 /* StudyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStore.swift; sourceTree = "<group>"; };
+		E2303C19A0E2DC2E46D79874 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		FE54105DB9CF059C8895214D /* ValidationCompanionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValidationCompanionApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		6E3CEE23DF1B604A76CFFE13 = {
+			isa = PBXGroup;
+			children = (
+				D9A23699D67F89DE98BD3135 /* iOS */,
+				8F3FE07D2D9499907933F3F2 /* Shared */,
+				EE09945189CE93A58E601225 /* watchOS */,
+				C0AEB6113E3446708785131E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8F3FE07D2D9499907933F3F2 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A555BEAC54263FC38B2F8664 /* StudyModels.swift */,
+			);
+			name = Shared;
+			path = App/Shared;
+			sourceTree = "<group>";
+		};
+		C0AEB6113E3446708785131E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				06F7F4F3FCF4CD01BB31590B /* ValidationCompanion.app */,
+				782A62FF54C8364E6A409AAA /* ValidationCompanionWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D9A23699D67F89DE98BD3135 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				E2303C19A0E2DC2E46D79874 /* ContentView.swift */,
+				465F5975707A09D5720F0300 /* HealthKitStudyExporter.swift */,
+				18606F2EEDC6BC938BE9184D /* Info.plist */,
+				1009C05F82AA320C3726FA43 /* StudyNotificationScheduler.swift */,
+				DCDED8DFFB46A741369B41D7 /* StudyStore.swift */,
+				1C0747FFC5994074FD586A23 /* ValidationCompanion.entitlements */,
+				FE54105DB9CF059C8895214D /* ValidationCompanionApp.swift */,
+				C0AD2752FE640F0EDF72E39F /* WatchMessageReceiver.swift */,
+			);
+			name = iOS;
+			path = App/iOS;
+			sourceTree = "<group>";
+		};
+		EE09945189CE93A58E601225 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				C8B88AA6E28401B51AE91B54 /* CalibrationWorkoutManager.swift */,
+				D423E7AE79910DC7D7B1047B /* Info.plist */,
+				25A8BA869639295F82CA6A38 /* ValidationCompanionWatch.entitlements */,
+				19E5579DA64B77F93BC98DB6 /* ValidationCompanionWatchApp.swift */,
+				32B17EC3A9E31A80B9E695EA /* WatchContentView.swift */,
+				5BEE0F4AB299FAE51A7CB755 /* WatchEventReporter.swift */,
+			);
+			name = watchOS;
+			path = App/watchOS;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		162CA1D68D336211BE3787FC /* ValidationCompanion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A5FE4E79B81AF955DFC457B6 /* Build configuration list for PBXNativeTarget "ValidationCompanion" */;
+			buildPhases = (
+				3FE20C9E6152B5774DDB6905 /* Sources */,
+				6C13387485097F1C4C8298EC /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				757306AE806189F943B3A822 /* PBXTargetDependency */,
+			);
+			name = ValidationCompanion;
+			packageProductDependencies = (
+			);
+			productName = ValidationCompanion;
+			productReference = 06F7F4F3FCF4CD01BB31590B /* ValidationCompanion.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E9E21904584D54400D13FCAD /* ValidationCompanionWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 783F4DA9D7B240B72528D6EB /* Build configuration list for PBXNativeTarget "ValidationCompanionWatch" */;
+			buildPhases = (
+				840EC56224EE11049AA97BC6 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ValidationCompanionWatch;
+			packageProductDependencies = (
+			);
+			productName = ValidationCompanionWatch;
+			productReference = 782A62FF54C8364E6A409AAA /* ValidationCompanionWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1EFA49147DE86460DF67BB9A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = C8AF6777B51E994D1197B077 /* Build configuration list for PBXProject "AppleWhoop" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 6E3CEE23DF1B604A76CFFE13;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C0AEB6113E3446708785131E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				162CA1D68D336211BE3787FC /* ValidationCompanion */,
+				E9E21904584D54400D13FCAD /* ValidationCompanionWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3FE20C9E6152B5774DDB6905 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				67507BD425E115F0654DF8B0 /* ContentView.swift in Sources */,
+				90667006E9D36D7C84FF0B2F /* HealthKitStudyExporter.swift in Sources */,
+				22F378BD50A4314800602C63 /* StudyModels.swift in Sources */,
+				B2F49248B012CE3C0D61C3C1 /* StudyNotificationScheduler.swift in Sources */,
+				466E7899422406067EACC2C6 /* StudyStore.swift in Sources */,
+				A8820376C1237F3805DEFB1D /* ValidationCompanionApp.swift in Sources */,
+				B2F6B649C676AC09E1CE09C4 /* WatchMessageReceiver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		840EC56224EE11049AA97BC6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74FBDE3CCFC103DFB995927A /* CalibrationWorkoutManager.swift in Sources */,
+				2A5B89F5F38A1AC110AA317E /* StudyModels.swift in Sources */,
+				1212B89AF0712A575CA7D0B9 /* ValidationCompanionWatchApp.swift in Sources */,
+				ED1332E13BF0ED1704A823B8 /* WatchContentView.swift in Sources */,
+				4013CB2B570D7A4A1435711A /* WatchEventReporter.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		757306AE806189F943B3A822 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E9E21904584D54400D13FCAD /* ValidationCompanionWatch */;
+			targetProxy = 7B8A269039F6F8889F46B8CA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		108D2FF78CEEDD3D23C47A7B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		426F801B4A0AA48AF8498707 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		5B28B725F7BF2E3E18DE08DA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/iOS/ValidationCompanion.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kj7kunal.applewhoop.validationcompanion;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		8AC29E22D9112491148522C1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/watchOS/ValidationCompanionWatch.entitlements;
+				INFOPLIST_FILE = App/watchOS/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kj7kunal.applewhoop.validationcompanion.watch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		B2DFA91CA529D9E4333D0B2B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/iOS/ValidationCompanion.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kj7kunal.applewhoop.validationcompanion;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F075B231590AC6FE86E33274 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/watchOS/ValidationCompanionWatch.entitlements;
+				INFOPLIST_FILE = App/watchOS/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kj7kunal.applewhoop.validationcompanion.watch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		783F4DA9D7B240B72528D6EB /* Build configuration list for PBXNativeTarget "ValidationCompanionWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8AC29E22D9112491148522C1 /* Debug */,
+				F075B231590AC6FE86E33274 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A5FE4E79B81AF955DFC457B6 /* Build configuration list for PBXNativeTarget "ValidationCompanion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2DFA91CA529D9E4333D0B2B /* Debug */,
+				5B28B725F7BF2E3E18DE08DA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C8AF6777B51E994D1197B077 /* Build configuration list for PBXProject "AppleWhoop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				108D2FF78CEEDD3D23C47A7B /* Debug */,
+				426F801B4A0AA48AF8498707 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1EFA49147DE86460DF67BB9A /* Project object */;
+}
